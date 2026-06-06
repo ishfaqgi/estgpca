@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CivilQuant Estimator PRO</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --color-primary: #f59e0b;
+      --color-primary-hover: #d97706;
+      --color-success: #10b981;
+      --color-danger: #ef4444;
+      
+      --color-surface: rgba(255, 255, 255, 0.75);
+      --color-surface-alt: rgba(255, 255, 255, 0.5);
+      --color-text-main: #0f172a;
+      --color-text-muted: #475569;
+      --color-border: rgba(255, 255, 255, 0.3);
+      
+      --bg-page: linear-gradient(135deg, #C19A6B 0%, #8B5A2B 100%);
+      --bg-grid-line: rgba(0, 0, 0, 0.06);
+      --glow-color: rgba(245, 158, 11, 0.15);
+      
+      --canvas-glass: #fffbeb;
+      --canvas-line: #0f172a;
+      
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    /* ===== IMPROVED LIGHT MODE ===== */
+    [data-theme="light"] {
+      --color-surface: rgba(255, 255, 255, 0.82);
+      --color-surface-alt: rgba(255, 255, 255, 0.55);
+      --color-text-main: #0f172a;
+      --color-text-muted: #475569;
+      --color-border: rgba(255, 255, 255, 0.45);
+
+      /* Vibrant teal-to-violet aurora gradient */
+      --bg-page: linear-gradient(135deg, #0ea5e9 0%, #6366f1 40%, #a855f7 70%, #ec4899 100%);
+      --bg-grid-line: rgba(255, 255, 255, 0.12);
+      --glow-color: rgba(99, 102, 241, 0.3);
+
+      --canvas-glass: #f0f9ff;
+      --canvas-line: #0f172a;
+    }
+
+    [data-theme="dark"] {
+      --color-surface: rgba(31, 41, 55, 0.75);
+      --color-surface-alt: rgba(17, 24, 39, 0.5);
+      --color-text-main: #f8fafc;
+      --color-text-muted: #94a3b8;
+      --color-border: rgba(255, 255, 255, 0.12);
+      
+      --bg-page: linear-gradient(135deg, #5D4037 0%, #3E2723 100%);
+      --bg-grid-line: rgba(255, 255, 255, 0.04);
+      --glow-color: rgba(245, 158, 11, 0.25);
+      
+      --canvas-glass: #291a13;
+      --canvas-line: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--color-text-main);
+      padding: 2rem;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--bg-page);
+      display: flex; 
+      flex-direction: column;
+      transition: background 0.4s ease;
+    }
+
+    /* ===== BOOT LOADER ===== */
+    .loader-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #271710; z-index: 10001;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
+    }
+    .loader-overlay.hidden { opacity: 0; visibility: hidden; }
+    .loader-logo {
+      font-size: 2.5rem; font-weight: 900; color: #f8fafc;
+      letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1.5rem;
+      animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .loader-logo span { color: var(--color-primary); }
+    .loader-bar {
+      width: 240px; height: 6px; background: rgba(255,255,255,0.1); 
+      border-radius: 4px; overflow: hidden; position: relative;
+    }
+    .loader-bar::after {
+      content: ''; position: absolute; top: 0; left: 0; height: 100%; width: 40%;
+      background: var(--color-primary); border-radius: 4px;
+      animation: sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+    }
+    
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    @keyframes sweep { 0% { left: -40%; } 100% { left: 100%; } }
+
+    /* ===== WELCOME MODAL ===== */
+    .welcome-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      z-index: 10000; display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .welcome-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .welcome-card {
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      padding: 3.5rem; border-radius: var(--radius-lg); text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 90%; max-width: 450px;
+      transform: translateY(20px); opacity: 0;
+      animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    }
+    .welcome-card h2 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; color: var(--color-text-main); }
+    .welcome-card p { font-size: 1rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 2rem; }
+    .welcome-card input {
+      width: 100%; padding: 18px; border-radius: var(--radius-md); border: 2px solid var(--color-border);
+      background: var(--color-surface-alt); color: var(--color-text-main); font-family: var(--font-sans);
+      font-size: 1.2rem; font-weight: 800; text-align: center; outline: none; margin-bottom: 1.5rem;
+      transition: border-color 0.2s;
+    }
+    .welcome-card input:focus { border-color: var(--color-primary); }
+    .welcome-btn {
+      width: 100%; background: var(--color-primary); color: #000; font-size: 1.2rem;
+      padding: 18px; border-radius: var(--radius-md); font-weight: 900; border: none;
+      cursor: pointer; box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.3); transition: 0.2s;
+    }
+    .welcome-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 20px -3px rgba(245, 158, 11, 0.4); }
+
+    /* ===== STAGGERED ENTRANCE ANIMATIONS ===== */
+    .app-header { opacity: 0; transform: translateY(-40px); }
+    .app-btn { opacity: 0; transform: scale(0.95); }
+    .app-summary { opacity: 0; transform: translateY(40px); }
+    .app-footer { opacity: 0; transform: translateY(20px); }
+    
+    .animate-in .app-header { animation: slideDownFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; }
+    .animate-in .app-btn { animation: popIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
+    .animate-in .app-summary { animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.7s forwards; }
+    .animate-in .app-footer { animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.9s forwards; }
+    
+    @keyframes slideDownFade { to { opacity: 1; transform: translateY(0); } }
+    @keyframes popIn { to { opacity: 1; transform: scale(1); } }
+    @keyframes slideUpFade { to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== BACKGROUND ELEMENTS ===== */
+    .interactive-grid {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+      background-image: radial-gradient(circle at 1px 1px, var(--bg-grid-line) 1px, transparent 0);
+      background-size: 32px 32px;
+    }
+    .cursor-glow {
+      position: fixed; width: 500px; height: 500px;
+      background: radial-gradient(circle, var(--glow-color) 0%, transparent 60%);
+      border-radius: 50%; transform: translate(-50%, -50%);
+      pointer-events: none; z-index: -1;
+    }
+
+    .app { max-width: 1100px; margin: 0 auto; position: relative; z-index: 10; flex-grow: 1; display: flex; flex-direction: column; }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: var(--color-surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: 2.5rem; border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg); border: 1px solid var(--color-border);
+      margin-bottom: 2rem; position: relative;
+    }
+    .header h1 { font-size: 2.2rem; letter-spacing: -0.02em; font-weight: 900; }
+    .greeting-text { font-size: 1.3rem; font-weight: 800; color: var(--color-primary); margin-top: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ===== SETTINGS BUTTON ===== */
+    .settings-btn {
+      position: absolute; top: 2.5rem; right: 2.5rem;
+      background: var(--color-surface-alt);
+      color: var(--color-text-main);
+      border: 1px solid var(--color-border);
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+      font-family: var(--font-sans);
+    }
+    .settings-btn:hover {
+      background: var(--color-surface);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .settings-btn svg {
+      transition: transform 0.5s ease;
+    }
+    .settings-btn:hover svg {
+      transform: rotate(60deg);
+    }
+
+    /* ===== SETTINGS DRAWER OVERLAY ===== */
+    .settings-overlay {
+      position: fixed; top: 0; right: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      z-index: 9000;
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .settings-overlay.open {
+      opacity: 1; visibility: visible;
+    }
+
+    /* ===== SETTINGS DRAWER PANEL ===== */
+    .settings-drawer {
+      position: fixed; top: 0; right: 0;
+      width: 360px; max-width: 95vw;
+      height: 100%;
+      background: var(--color-surface);
+      backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+      border-left: 1px solid var(--color-border);
+      box-shadow: -20px 0 60px rgba(0,0,0,0.3);
+      z-index: 9001;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 2.5rem;
+      gap: 2rem;
+    }
+    .settings-drawer.open {
+      transform: translateX(0);
+    }
+
+    .settings-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .settings-drawer-header h2 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--color-text-main);
+      letter-spacing: -0.02em;
+    }
+    .settings-close-btn {
+      background: var(--color-surface-alt);
+      border: 1px solid var(--color-border);
+      color: var(--color-text-main);
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: 0.2s;
+      font-family: var(--font-sans);
+    }
+    .settings-close-btn:hover {
+      background: var(--color-danger);
+      color: white;
+      border-color: var(--color-danger);
+    }
+
+    .settings-section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--color-text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* ===== THEME TOGGLE CARD ===== */
+    .theme-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--color-border);
+      background: var(--color-surface-alt);
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: var(--font-sans);
+      color: var(--color-text-main);
+      font-weight: 700;
+      font-size: 1rem;
+      text-align: left;
+    }
+    .theme-option:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .theme-option.active {
+      border-color: var(--color-primary);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .theme-option .theme-icon {
+      font-size: 1.5rem;
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px;
+      background: var(--color-surface);
+    }
+    .theme-option .theme-info { flex: 1; }
+    .theme-option .theme-name { font-weight: 800; margin-bottom: 2px; }
+    .theme-option .theme-desc { font-size: 0.8rem; font-weight: 500; color: var(--color-text-muted); }
+    .theme-option .theme-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--color-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem;
+      transition: 0.2s;
+    }
+    .theme-option.active .theme-check {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #000;
+    }
+
+    /* Theme preview swatches */
+    .theme-preview {
+      width: 36px; height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.15);
+      flex-shrink: 0;
+    }
+    .preview-dark { background: linear-gradient(135deg, #5D4037, #3E2723); }
+    .preview-default { background: linear-gradient(135deg, #C19A6B, #8B5A2B); }
+    .preview-light { background: linear-gradient(135deg, #0ea5e9, #6366f1, #a855f7, #ec4899); }
+
+    /* Settings divider */
+    .settings-divider {
+      height: 1px;
+      background: var(--color-border);
+      margin: 0;
+    }
+
+    /* Settings info */
+    .settings-info {
+      margin-top: auto;
+      padding: 1.2rem;
+      background: var(--color-surface-alt);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+      font-weight: 600;
+      line-height: 1.6;
+    }
+    .settings-info strong { color: var(--color-primary); }
+
+    /* ===== CARDS ===== */
+    .row-card {
+      background: var(--color-surface); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+      border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-lg); border: 1px solid var(--color-border);
+      transition: transform 0.3s ease; opacity: 0; 
+      animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .row-body { display: flex; gap: 2rem; align-items: flex-start; }
+    .row-inputs { flex: 1; }
+    .row-visualizer { width: 300px; background: var(--color-surface-alt); border-radius: var(--radius-md); padding: 1.5rem; display: flex; flex-direction: column; align-items: center; border: 1px solid var(--color-border); }
+    
+    .grid4 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.85rem; font-weight: 700; color: var(--color-text-main); }
+    
+    .field input {
+      background: var(--color-surface-alt); border: 1px solid var(--color-border);
+      border-radius: 8px; padding: 10px 14px; width: 100%; color: var(--color-text-main);
+      font-size: 1rem; font-weight: 600; font-family: var(--font-sans);
+    }
+    .field input:focus { outline: 2px solid var(--color-primary); }
+    
+    button { 
+      border-radius: 8px; font-weight: 700; cursor: pointer; 
+      border: none; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); font-family: var(--font-sans);
+    }
+    button:active { transform: scale(0.97); }
+
+    .add-btn { 
+      background: var(--color-primary); color: #000; width: 100%; 
+      padding: 16px; margin-bottom: 2rem; font-size: 1.1rem; font-weight: 800;
+      letter-spacing: 0.03em; box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.2);
+    }
+    .add-btn:hover { background: var(--color-primary-hover); transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.3); }
+
+    .calc-row-btn { 
+      background: var(--color-text-main); color: var(--color-surface); width: 100%; 
+      margin-top: 0.5rem; padding: 14px; font-size: 1rem; letter-spacing: 0.03em;
+    }
+    .calc-row-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+    
+    .export-btn { background: var(--color-success); color: white; font-size: 0.9rem; padding: 10px 20px; }
+    .delete-btn { background: rgba(239, 68, 68, 0.1); color: var(--color-danger); border: 1px solid var(--color-danger); font-size: 0.9rem; padding: 8px 16px; }
+    .delete-btn:hover { background: var(--color-danger); color: white; }
+
+    .calc-row { background: var(--color-surface-alt); padding: 1.5rem; margin-top: 1.5rem; border-radius: var(--radius-md); display: none; border: 1px solid var(--color-border); }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
+    .metric { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 1rem; }
+    .metric .mlabel { font-size: 0.75rem; font-weight: 800; color: var(--color-text-muted); text-transform: uppercase; }
+    .metric .mval { font-size: 1.25rem; font-weight: 900; color: var(--color-primary); margin-top: 4px; }
+    
+    .cost-result { display: none; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 2rem; margin-top: 2rem; border-radius: var(--radius-md); text-align: center; }
+    .cval { font-size: 2.5rem; font-weight: 900; }
+
+    canvas { background: var(--color-surface); border-radius: 6px; border: 1px solid var(--color-border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+
+    /* ===== FOOTER ===== */
+    .footer {
+      margin-top: 3rem; padding: 2rem;
+      background: var(--color-surface);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-radius: var(--radius-lg); border: 1px solid var(--color-border);
+      text-align: center; color: var(--color-text-muted);
+      font-weight: 600; font-size: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .footer-names { color: var(--color-primary); font-weight: 800; letter-spacing: 0.05em; }
+  </style>
+</head>
+<body data-theme="dark">
+
+<!-- LOADER -->
+<div id="loader" class="loader-overlay">
+  <div class="loader-logo">CivilQuant <span>PRO</span></div>
+  <div class="loader-bar"></div>
+</div>
+
+<!-- WELCOME MODAL -->
+<div id="welcomeModal" class="welcome-overlay hidden">
+  <div class="welcome-card">
+    <h2>Welcome to CivilQuant</h2>
+    <p>Please enter your name to access the workspace.</p>
+    <input type="text" id="userNameInput" placeholder="Your Name" onkeypress="if(event.key === 'Enter') startApp()" />
+    <button class="welcome-btn" onclick="startApp()">Enter Workspace ➔</button>
+  </div>
+</div>
+
+<!-- SETTINGS OVERLAY (backdrop) -->
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+
+<!-- SETTINGS DRAWER -->
+<div class="settings-drawer" id="settingsDrawer">
+  <div class="settings-drawer-header">
+    <h2>⚙️ Settings</h2>
+    <button class="settings-close-btn" onclick="closeSettings()">✕</button>
+  </div>
+
+  <div class="settings-divider"></div>
+
+  <div>
+    <div class="settings-section-label">Appearance / Theme</div>
+    <div class="theme-options">
+      <button class="theme-option" id="opt-dark" onclick="setTheme('dark')">
+        <div class="theme-preview preview-dark"></div>
+        <div class="theme-info">
+          <div class="theme-name">Dark Walnut</div>
+          <div class="theme-desc">Deep brown tones, easy on the eyes at night</div>
+        </div>
+        <div class="theme-check">✓</div>
+      </button>
+      <button class="theme-option" id="opt-default" onclick="setTheme('default')">
+        <div class="theme-preview preview-default"></div>
+        <div class="theme-info">
+          <div class="theme-name">Classic Wood</div>
+          <div class="theme-desc">Warm amber & caramel tones</div>
+        </div>
+        <div class="theme-check">✓</div>
+      </button>
+      <button class="theme-option" id="opt-light" onclick="setTheme('light')">
+        <div class="theme-preview preview-light"></div>
+        <div class="theme-info">
+          <div class="theme-name">Aurora Light</div>
+          <div class="theme-desc">Vivid teal-to-violet gradient, energetic & bold</div>
+        </div>
+        <div class="theme-check">✓</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="settings-divider"></div>
+
+  <div class="settings-info">
+    <strong>CivilQuant PRO</strong><br>
+    Developed by Ishfaq Ismail, Saddam Hussain & Suhaib<br>
+    Govt. Polytechnic College Anantnag
+  </div>
+</div>
+
+<!-- BACKGROUND -->
+<div class="interactive-grid"></div>
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp">
+  
+  <div class="header app-header">
+    <h1>CivilQuant Estimator <span class="badge" style="background:rgba(245, 158, 11, 0.2); color:var(--color-primary); padding:4px 12px; border-radius:20px; font-size:14px; vertical-align:middle; margin-left:8px;">PRO</span></h1>
+    <div id="userGreeting" class="greeting-text"></div>
+
+    <!-- SETTINGS BUTTON (replaces old theme toggle) -->
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      Settings
+    </button>
+    
+    <div style="display:flex; gap:16px; align-items:flex-end; margin-top: 1.5rem;">
+      <div class="field" style="flex:1">
+        <label>Project Name / Location Reference</label>
+        <input id="projectName" type="text" placeholder="e.g., Block A — Ground Floor" />
+      </div>
+      <button class="export-btn" onclick="exportCSV()">Download CSV</button>
+    </div>
+  </div>
+
+  <div id="rowsContainer"></div>
+  
+  <button class="add-btn app-btn" onclick="addRow()">+ Add New Frame Specification</button>
+
+  <div class="summary-bar app-summary" style="background:var(--color-surface); padding:2.5rem; border-radius:var(--radius-lg); border:1px solid var(--color-border); box-shadow:var(--shadow-lg); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);">
+    <h3 style="font-size:1.5rem; font-weight:900; margin-bottom:1.5rem;">Project Totals</h3>
+    
+    <button class="calc-total-btn" onclick="calculateGrandTotals()" style="background:var(--color-primary); color:#000; width:100%; font-size:1.1rem; font-weight:800; padding:16px; border-radius:8px; letter-spacing:0.03em; transition: 0.2s;">Calculate Project Totals</button>
+    
+    <div id="grandTotalResults" style="display:none; margin-top:1.5rem; grid-template-columns:repeat(3, 1fr); gap:1rem; text-align:center;">
+      <div style="padding:1.5rem; background:var(--color-surface-alt); border-radius:12px; border:1px solid var(--color-border);">
+        <div style="font-size:0.8rem; text-transform:uppercase; font-weight:800; color:var(--color-text-muted); letter-spacing:0.05em;">Total Volume</div>
+        <div style="font-size:2rem; font-weight:900; color:var(--color-primary); margin-top:8px;"><span id="totQty">0</span><span style="font-size:1rem; color:var(--color-text-muted);"> cft</span></div>
+      </div>
+      <div style="padding:1.5rem; background:var(--color-surface-alt); border-radius:12px; border:1px solid var(--color-border);">
+        <div style="font-size:0.8rem; text-transform:uppercase; font-weight:800; color:var(--color-text-muted); letter-spacing:0.05em;">Total Area</div>
+        <div style="font-size:2rem; font-weight:900; color:var(--color-primary); margin-top:8px;"><span id="totArea">0</span><span style="font-size:1rem; color:var(--color-text-muted);"> sft</span></div>
+      </div>
+      <div style="padding:1.5rem; background:var(--color-surface-alt); border-radius:12px; border:1px solid var(--color-border);">
+        <div style="font-size:0.8rem; text-transform:uppercase; font-weight:800; color:var(--color-text-muted); letter-spacing:0.05em;">Total Perimeter</div>
+        <div style="font-size:2rem; font-weight:900; color:var(--color-primary); margin-top:8px;"><span id="totPeri">0</span><span style="font-size:1rem; color:var(--color-text-muted);"> ft</span></div>
+      </div>
+    </div>
+    
+    <hr style="margin:2.5rem 0; opacity:0.2; border:1px dashed var(--color-border);" />
+    <h3 style="font-size:1.3rem; font-weight:800; margin-bottom:1rem;">Financial Estimation</h3>
+    <div class="field" style="max-width:300px; margin-bottom:1.5rem;">
+      <label style="font-size:0.9rem; font-weight:800; margin-bottom:6px; display:block;">Material Rate (₹ per cft)</label>
+      <input id="matRate" type="number" placeholder="e.g. 2500" oninput="hideCostResult()" style="font-size:1.1rem; padding:12px;" />
+    </div>
+    
+    <button class="calc-cost-btn" onclick="generateTotalCost()" style="background:var(--color-text-main); color:var(--color-surface); width:100%; padding:16px; font-size:1.1rem; font-weight:700; border-radius:8px; letter-spacing:0.03em; transition: 0.2s;">Generate Final Cost Estimate</button>
+    
+    <div class="cost-result" id="costResult" style="animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;">
+      <div style="font-size:1rem; text-transform:uppercase; font-weight:800; letter-spacing:0.1em; opacity:0.9;">Total Estimated Project Cost</div>
+      <div class="cval" id="totalCostDisplay" style="text-shadow: 0 4px 10px rgba(0,0,0,0.15);">₹ 0.00</div>
+    </div>
+  </div>
+
+  <div class="footer app-footer">
+    <div class="footer-names">DEVELOPED BY: ISHFAQ ISMAIL, SADDAM HUSSAIN AND SUHAIB</div>
+    <div>GOVT POLYTECHNIC COLLEGE ANANTNAG</div>
+  </div>
+</div>
+
+<script>
+// --- THEME MANAGEMENT ---
+let currentTheme = 'dark';
+
+function setTheme(theme) {
+  currentTheme = theme;
+  const body = document.body;
+
+  // Remove all theme attrs
+  body.removeAttribute('data-theme');
+
+  if (theme === 'dark') {
+    body.setAttribute('data-theme', 'dark');
+  } else if (theme === 'light') {
+    body.setAttribute('data-theme', 'light');
+  } else {
+    // 'default' = no data-theme, uses :root vars (Classic Wood)
+  }
+
+  // Update active state on options
+  document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('active'));
+  const active = document.getElementById('opt-' + theme);
+  if (active) active.classList.add('active');
+
+  // Save preference
+  localStorage.setItem('civilQuantTheme', theme);
+
+  // Redraw all canvases
+  rows.forEach(r => drawVisualizer(r.id, r));
+}
+
+function openSettings() {
+  document.getElementById('settingsOverlay').classList.add('open');
+  document.getElementById('settingsDrawer').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('open');
+  document.getElementById('settingsDrawer').classList.remove('open');
+}
+
+// Close with Escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeSettings();
+});
+
+// --- INITIALIZATION ---
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    
+    // Restore saved theme
+    const savedTheme = localStorage.getItem('civilQuantTheme') || 'dark';
+    setTheme(savedTheme);
+
+    const savedName = localStorage.getItem('civilQuantUserName');
+    
+    if (savedName) {
+      document.getElementById('userGreeting').textContent = `HELLO, ${savedName} 👋`;
+      document.getElementById('mainApp').classList.add('animate-in');
+      setTimeout(() => { addRow(); }, 800);
+    } else {
+      document.getElementById('welcomeModal').classList.remove('hidden');
+      document.getElementById('userNameInput').focus();
+    }
+  }, 1200);
+});
+
+function startApp() {
+  const input = document.getElementById('userNameInput').value.trim();
+  const name = input ? input.toUpperCase() : "ENGINEER";
+  
+  localStorage.setItem('civilQuantUserName', name);
+  document.getElementById('userGreeting').textContent = `HELLO, ${name} 👋`;
+  document.getElementById('welcomeModal').classList.add('hidden');
+  document.getElementById('mainApp').classList.add('animate-in');
+  setTimeout(() => { addRow(); }, 800);
+}
+
+// --- CURSOR GLOW ---
+document.addEventListener('mousemove', (e) => {
+  const glow = document.getElementById('cursorGlow');
+  glow.style.left = e.clientX + 'px';
+  glow.style.top = e.clientY + 'px';
+});
+
+// --- CORE APP LOGIC ---
+let rows = [];
+let rowCounter = 0;
+
+function drawVisualizer(id, r) {
+  const canvas = document.getElementById('canvas_' + id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  const W = parseFloat(r.width) || 0; 
+  const H = parseFloat(r.height) || 0;
+  
+  if (W <= 0 || H <= 0) {
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+    ctx.fillStyle = isDark ? '#9ca3af' : '#6b7280';
+    ctx.font = '600 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Enter Dimensions', canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  const padding = 35;
+  const scale = Math.min((canvas.width - padding*2) / W, (canvas.height - padding*2) / H);
+  const drawW = W * scale; const drawH = H * scale;
+  const startX = (canvas.width - drawW) / 2; const startY = (canvas.height - drawH) / 2;
+
+  const style = getComputedStyle(document.body);
+  const colorGlass = style.getPropertyValue('--canvas-glass').trim() || '#e0e7ff';
+  const colorLine = style.getPropertyValue('--canvas-line').trim() || '#1f2937';
+  const colorPrimary = style.getPropertyValue('--color-primary').trim() || '#f59e0b';
+
+  ctx.fillStyle = colorGlass;
+  ctx.fillRect(startX, startY, drawW, drawH);
+  ctx.strokeStyle = colorLine;
+  ctx.lineWidth = 4;
+  ctx.setLineDash([]);
+  ctx.strokeRect(startX, startY, drawW, drawH);
+  
+  const transNo = parseInt(r.transNo, 10) || 0;
+  if(transNo > 0) {
+    const spacing = drawH / (transNo + 1);
+    ctx.beginPath();
+    for(let i=1; i<=transNo; i++) {
+        let y = startY + spacing * i;
+        ctx.moveTo(startX, y); ctx.lineTo(startX+drawW, y);
+    }
+    ctx.stroke();
+  }
+
+  const mullNo = parseInt(r.mullNo, 10) || 0;
+  if(mullNo > 0) {
+    const spacing = drawW / (mullNo + 1);
+    ctx.beginPath();
+    for(let i=1; i<=mullNo; i++) {
+        let x = startX + spacing * i;
+        ctx.moveTo(x, startY); ctx.lineTo(x, startY+drawH);
+    }
+    ctx.stroke();
+  }
+
+  const spTrNo = parseInt(r.spTrNo, 10) || 0;
+  if (spTrNo > 0) {
+    ctx.lineWidth = 2; ctx.strokeStyle = colorPrimary; ctx.setLineDash([5, 5]); 
+    const spSpacing = drawH / (spTrNo + 1);
+    ctx.beginPath();
+    for (let i = 1; i <= spTrNo; i++) {
+      ctx.moveTo(startX, startY + (spSpacing * i) - 2); 
+      ctx.lineTo(startX + drawW, startY + (spSpacing * i) - 2);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]); 
+  }
+
+  const spMulNo = parseInt(r.spMulNo, 10) || 0;
+  if (spMulNo > 0) {
+    ctx.lineWidth = 2; ctx.strokeStyle = colorPrimary; ctx.setLineDash([5, 5]); 
+    const spSpacing = drawW / (spMulNo + 1);
+    ctx.beginPath();
+    for (let i = 1; i <= spMulNo; i++) {
+      ctx.moveTo(startX + (spSpacing * i) - 2, startY);
+      ctx.lineTo(startX + (spSpacing * i) - 2, startY + drawH);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]); 
+  }
+
+  const hornNo = parseInt(r.hornNo, 10) || 0;
+  const hornLen = parseFloat(r.hornLen) || 0;
+  if (hornNo > 0 && hornLen > 0) {
+    const maxDrawHorn = padding - 15; 
+    let hDraw = hornLen * scale;
+    if (hDraw > maxDrawHorn) hDraw = maxDrawHorn; 
+    ctx.lineWidth = 4; ctx.strokeStyle = '#b45309'; 
+    ctx.beginPath();
+    ctx.moveTo(startX, startY); ctx.lineTo(startX, startY - hDraw);
+    ctx.moveTo(startX + drawW, startY); ctx.lineTo(startX + drawW, startY - hDraw);
+    if (hornNo > 2) {
+      ctx.moveTo(startX, startY + drawH); ctx.lineTo(startX, startY + drawH + hDraw);
+      ctx.moveTo(startX + drawW, startY + drawH); ctx.lineTo(startX + drawW, startY + drawH + hDraw);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = colorPrimary;
+  ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(W + '"', canvas.width/2, startY - 8); 
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(H + '"', startX + drawW + 8, canvas.height/2); 
+}
+
+function calc(r) {
+  const W = parseFloat(r.width) || 0, H = parseFloat(r.height) || 0;
+  const th = parseFloat(r.timberTh) || 0, w = parseFloat(r.timberW) || 0;
+  const spTrLen = parseFloat(r.spTrLen) || 0, spMulLen = parseFloat(r.spMulLen) || 0, hornLen = parseFloat(r.hornLen) || 0;
+  
+  const N = parseInt(r.noOpen, 10) || 1;
+  const transNo = parseInt(r.transNo, 10) || 0, mullNo = parseInt(r.mullNo, 10) || 0;
+  const spTrNo = parseInt(r.spTrNo, 10) || 0, spMulNo = parseInt(r.spMulNo, 10) || 0, hornNo = parseInt(r.hornNo, 10) || 0;
+
+  const timSecArea = (th * w) / 144;
+  const totalLen = (W + W + 2*H + transNo*W + mullNo*H + spTrNo*spTrLen + spMulNo*spMulLen + hornNo*hornLen) / 12;
+  const areaOneSet = (W * H) / 144;
+  const periOneSet = (2 * (W + H)) / 12;
+  const tQty = (totalLen * N) * timSecArea;
+  const tArea = areaOneSet * N;
+  const tPeri = periOneSet * N;
+
+  return {timSecArea, totalLen, areaOneSet, periOneSet, tQty, tArea, tPeri};
+}
+
+function fmt(n, d=3){ return isNaN(n) ? '0' : (+n).toFixed(d); }
+
+function addRow() {
+  rowCounter++;
+  const id = 'row_'+rowCounter;
+  rows.push({ 
+    id, desc: 'Window W'+rowCounter, width: "", height: "", noOpen: "1",
+    transNo: "", mullNo: "", spTrNo: "", spTrLen: "", spMulNo: "", spMulLen: "", hornNo: "", hornLen: "",
+    timberTh: "", timberW: "", showResults: false 
+  });
+  
+  const container = document.getElementById('rowsContainer');
+  const div = document.createElement('div');
+  div.className = 'row-card'; div.id = id;
+  
+  div.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border); padding-bottom:1rem; margin-bottom:1.5rem;">
+      <input value="Window Frame W-${rowCounter}" oninput="onInput('${id}', 'desc', this.value)" style="background:none; border:none; font-weight:900; font-size:1.4rem; color:var(--color-text-main); width:350px; outline:none; font-family:var(--font-sans);" />
+      <button class="delete-btn" onclick="removeRow('${id}')">✕ Remove</button>
+    </div>
+    <div class="row-body">
+      <div class="row-inputs">
+        <h4 style="font-size:0.8rem; text-transform:uppercase; color:var(--color-primary); font-weight:800; letter-spacing:0.1em; margin-bottom:0.8rem;">Dimensions</h4>
+        <div class="grid4">
+            <div class="field"><label>Width (in)</label><input type="number" step="any" oninput="onInput('${id}', 'width', this.value)" /></div>
+            <div class="field"><label>Height (in)</label><input type="number" step="any" oninput="onInput('${id}', 'height', this.value)" /></div>
+            <div class="field"><label>Unit Count</label><input type="number" step="1" min="1" value="1" oninput="onInput('${id}', 'noOpen', this.value)" /></div>
+        </div>
+        
+        <h4 style="font-size:0.8rem; text-transform:uppercase; color:var(--color-primary); font-weight:800; letter-spacing:0.1em; margin-bottom:0.8rem; margin-top:1.5rem;">Grid Layout & Specials</h4>
+        <div class="grid4">
+            <div class="field"><label>Transom Qty</label><input type="number" step="1" oninput="onInput('${id}', 'transNo', this.value)" /></div>
+            <div class="field"><label>Mullion Qty</label><input type="number" step="1" oninput="onInput('${id}', 'mullNo', this.value)" /></div>
+            <div class="field"><label>Frame Horn Qty</label><input type="number" step="1" oninput="onInput('${id}', 'hornNo', this.value)" /></div>
+            <div class="field"><label>Sp. Transom Qty</label><input type="number" step="1" oninput="onInput('${id}', 'spTrNo', this.value)" /></div>
+            <div class="field"><label>Sp. Transom Len</label><input type="number" step="any" oninput="onInput('${id}', 'spTrLen', this.value)" /></div>
+            <div class="field"><label>Horn Ext. (in)</label><input type="number" step="any" oninput="onInput('${id}', 'hornLen', this.value)" /></div>
+            <div class="field"><label>Sp. Mullion Qty</label><input type="number" step="1" oninput="onInput('${id}', 'spMulNo', this.value)" /></div>
+            <div class="field"><label>Sp. Mullion Len</label><input type="number" step="any" oninput="onInput('${id}', 'spMulLen', this.value)" /></div>
+        </div>
+
+        <h4 style="font-size:0.8rem; text-transform:uppercase; color:var(--color-primary); font-weight:800; letter-spacing:0.1em; margin-bottom:0.8rem; margin-top:1.5rem;">Cross Section</h4>
+        <div class="grid4">
+            <div class="field"><label>Thickness (in)</label><input type="number" step="any" oninput="onInput('${id}', 'timberTh', this.value)" /></div>
+            <div class="field"><label>Depth/Width (in)</label><input type="number" step="any" oninput="onInput('${id}', 'timberW', this.value)" /></div>
+        </div>
+
+        <button class="calc-row-btn" onclick="calculateRow('${id}')">Calculate Frame Specs</button>
+      </div>
+      
+      <div class="row-visualizer">
+        <div style="font-size:0.8rem; text-transform:uppercase; font-weight:900; color:var(--color-primary); margin-bottom:10px; text-align:center; letter-spacing: 0.1em;">Live CAD View</div>
+        <canvas id="canvas_${id}" width="240" height="280"></canvas>
+      </div>
+    </div>
+
+    <div class="calc-row" id="metrics_${id}">
+      <div style="font-size:0.75rem; text-transform:uppercase; font-weight:800; margin-bottom:10px; color:var(--color-text-muted);">Output Values</div>
+      <div class="metrics">
+        <div class="metric"><div class="mlabel">Sec Area</div><div class="mval m-timSec">—</div><div class="munit">sft</div></div>
+        <div class="metric"><div class="mlabel">Run Length</div><div class="mval m-totLen">—</div><div class="munit">ft</div></div>
+        <div class="metric"><div class="mlabel">Area/Unit</div><div class="mval m-area1">—</div><div class="munit">sft</div></div>
+        <div class="metric"><div class="mlabel">Peri/Unit</div><div class="mval m-peri1">—</div><div class="munit">ft</div></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="mlabel">Total Vol</div><div class="mval m-tQty">—</div><div class="munit">cft</div></div>
+        <div class="metric"><div class="mlabel">Total Area</div><div class="mval m-tArea">—</div><div class="munit">sft</div></div>
+        <div class="metric"><div class="mlabel">Cum. Peri</div><div class="mval m-tPeri">—</div><div class="munit">ft</div></div>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  drawVisualizer(id, rows.find(r=>r.id===id));
+}
+
+function removeRow(id) {
+  rows = rows.filter(r=>r.id!==id);
+  const el = document.getElementById(id);
+  if (el) el.remove();
+  hideGrandTotals();
+}
+
+function onInput(id, field, val) {
+  const r = rows.find(x=>x.id===id);
+  r[field] = val;
+  r.showResults = false;
+  drawVisualizer(id, r);
+  updateRowDisplay(id, calc(r));
+  hideGrandTotals();
+}
+
+function updateRowDisplay(id, c) {
+  const el = document.getElementById('metrics_'+id);
+  if (!el) return;
+  const r = rows.find(x => x.id === id);
+  if (r && r.showResults) { el.style.display = 'block'; } else { el.style.display = 'none'; }
+  el.querySelector('.m-timSec').textContent = fmt(c.timSecArea,5);
+  el.querySelector('.m-totLen').textContent = fmt(c.totalLen);
+  el.querySelector('.m-area1').textContent = fmt(c.areaOneSet);
+  el.querySelector('.m-peri1').textContent = fmt(c.periOneSet);
+  el.querySelector('.m-tQty').textContent = fmt(c.tQty);
+  el.querySelector('.m-tArea').textContent = fmt(c.tArea);
+  el.querySelector('.m-tPeri').textContent = fmt(c.tPeri);
+}
+
+function calculateRow(id) {
+  const r = rows.find(x=>x.id===id);
+  if (!r) return;
+  r.showResults = true;
+  updateRowDisplay(id, calc(r));
+}
+
+function updateGrandTotals() {
+  let tQ=0, tA=0, tP=0;
+  rows.forEach(r => {
+    if (r.showResults) {
+      const c = calc(r);
+      tQ += c.tQty; tA += c.tArea; tP += c.tPeri;
+    }
+  });
+  document.getElementById('totQty').textContent = fmt(tQ);
+  document.getElementById('totArea').textContent = fmt(tA);
+  document.getElementById('totPeri').textContent = fmt(tP);
+  return tQ; 
+}
+
+function calculateGrandTotals() {
+  updateGrandTotals();
+  document.getElementById('grandTotalResults').style.display = 'grid';
+}
+
+function hideGrandTotals() {
+  const el = document.getElementById('grandTotalResults');
+  if (el) el.style.display = 'none';
+  hideCostResult(); 
+}
+
+function generateTotalCost() {
+  const currentTotalVolume = updateGrandTotals();
+  const matRate = parseFloat(document.getElementById('matRate').value) || 0;
+  const costBox = document.getElementById('costResult');
+  
+  if (currentTotalVolume === 0 || matRate === 0) return;
+  
+  const grandTotalCost = currentTotalVolume * matRate;
+  document.getElementById('totalCostDisplay').textContent = "₹ " + grandTotalCost.toLocaleString(undefined, {minimumFractionDigits: 2});
+  
+  costBox.style.display = 'block';
+  costBox.style.animation = 'none';
+  costBox.offsetHeight; 
+  costBox.style.animation = 'popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+}
+
+function hideCostResult() { document.getElementById('costResult').style.display = 'none'; }
+
+function exportCSV() {
+  const proj = document.getElementById('projectName').value || 'Project_Schedule';
+  let csv = 'Project / Location Ref:,' + proj + '\n\n';
+  csv += 'Sn,Description,Width(in),Height(in),No.Open,Transom No,Mullion No,Sp.Tr No,Sp.Tr Len,Sp.Mul No,Sp.Mul Len,Horn No,Horn Len,Tim Th,Tim W,Tim Sec Area(sft),Total Len(ft),Area/Set(sft),Peri/Set(ft),T.Qty(cft),T.Area(sft),T.Peri(ft)\n';
+  
+  let validExportCounter = 1;
+  rows.forEach((r) => {
+    if(r.showResults) {
+      const c = calc(r);
+      csv += [validExportCounter++,r.desc,r.width,r.height,r.noOpen,r.transNo,r.mullNo,r.spTrNo,r.spTrLen,r.spMulNo,r.spMulLen,r.hornNo,r.hornLen,r.timberTh,r.timberW,
+        fmt(c.timSecArea,5),fmt(c.totalLen),fmt(c.areaOneSet),fmt(c.periOneSet),fmt(c.tQty),fmt(c.tArea),fmt(c.tPeri)].join(',') + '\n';
+    }
+  });
+  
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (proj.replace(/\s+/g,'_') || 'Schedule_Estimate') + '_CivilQuant.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
